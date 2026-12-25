@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "dev": "ruby bin/site.rb serve --config _config.yml,_config.dev.yml --livereload --host 127.0.0.1 --port 4000",
+    "build": "ruby bin/site.rb build --profile"
+  },
   "devDependencies": {
     "@shopify/prettier-plugin-liquid": "^1.4.0",
     "prettier": "3.1.1"

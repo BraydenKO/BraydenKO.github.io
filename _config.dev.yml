@@ -1,0 +1,6 @@
+# Applied after the shared configuration by npm run dev.
+url: http://localhost:4000
+baseurl: ""
+imagemagick:
+  enabled: false
+enable_google_analytics: false
