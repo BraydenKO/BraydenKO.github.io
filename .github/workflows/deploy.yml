@@ -9,7 +9,6 @@ on:
       - "assets/**"
       - "_sass/**"
       - "_scripts/**"
-      - "**.bib"
       - "**.html"
       - "**.js"
       - "**.liquid"
@@ -20,6 +19,7 @@ on:
       - "!.github/workflows/axe.yml"
       - "!.github/workflows/prettier.yml"
       - "!README.md"
+      - "!.agents/**"
   pull_request:
     branches:
       - master
@@ -28,7 +28,6 @@ on:
       - "assets/**"
       - "_sass/**"
       - "_scripts/**"
-      - "**.bib"
       - "**.html"
       - "**.js"
       - "**.liquid"
@@ -39,6 +38,7 @@ on:
       - "!.github/workflows/axe.yml"
       - "!.github/workflows/prettier.yml"
       - "!README.md"
+      - "!.agents/**"
   workflow_dispatch:
 
 permissions:
@@ -60,13 +60,6 @@ jobs:
         with:
           ruby-version: "3.3.5"
           bundler-cache: true
-      - name: Update _config.yml ⚙️
-        uses: fjogeleit/yaml-update-action@main
-        with:
-          commitChange: false
-          valueFile: "_config.yml"
-          propertyPath: "giscus.repo"
-          value: ${{ github.repository }}
       - name: Install and Build 🔧
         run: |
           sudo apt-get update && sudo apt-get install -y imagemagick

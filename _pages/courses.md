@@ -82,15 +82,6 @@ Coming after this semester
 07-131 Great Practical Ideas in CS  
 07-128 Freshman Immigration.
 
-<!-- - 10-714: Deep Learning Systems
-- 15-740: Computer Architecture
-- 15-697: Graduate Reading and Research
-
-Extracurriculars: TA for 15-445 (Database Systems), applying to Ph.D. programs and NSF GRFP
-
-![](/assets/img/serviceberries.jpg)
--->
-
 ### Reflection
 
 - I had an amazing time in **21-241**. Dr. Simone is a fantastic teacher and explains things very well. This class also had a final project component where we made something using ideas we learned in class. I made a project about visualizing 4D shapes in 2D (on screens) - it was fun!
