@@ -8,6 +8,13 @@
         sizes="{{ include.sizes }}"
       >
     {% endif %}
-    <img src="{{ include.path | relative_url | bust_file_cache }}" class="{{ include.class }}" alt="{{ include.alt }}" width="100%" height="auto" loading="eager">
+    <img
+      src="{{ include.path | relative_url | bust_file_cache }}"
+      class="{{ include.class }}"
+      alt="{{ include.alt }}"
+      width="100%"
+      height="auto"
+      loading="eager"
+    >
   </picture>
 </figure>
