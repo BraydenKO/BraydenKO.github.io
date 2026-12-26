@@ -1,4 +1,4 @@
-async function prepareBrainPulses({ gl, program, count, extra, surface, map, draw }) {
+async function prepareBrainPulses({ gl, gpu, count, surface, map, draw }) {
   const response = await fetch("/assets/models/brain-routes.bin");
   if (!response.ok) throw new Error("Brain routes unavailable");
   const data = await response.arrayBuffer();
@@ -7,12 +7,6 @@ async function prepareBrainPulses({ gl, program, count, extra, surface, map, dra
   const neighbors = new Uint32Array(data, offsets.byteLength + routes.byteLength);
   const coords = new Int16Array(surface, 4, count * 6);
   const levels = new Uint8Array(count * 2);
-  const gpu = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, gpu);
-  gl.bufferData(gl.ARRAY_BUFFER, (count + extra) * 2, gl.DYNAMIC_DRAW);
-  const attribute = gl.getAttribLocation(program, "activity");
-  gl.enableVertexAttribArray(attribute);
-  gl.vertexAttribPointer(attribute, 2, gl.UNSIGNED_BYTE, true, 0, 0);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const debug = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && new URLSearchParams(location.search).has("brain-graph");
   let graph,

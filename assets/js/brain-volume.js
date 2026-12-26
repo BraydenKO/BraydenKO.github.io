@@ -11,35 +11,26 @@
   if (!gl) return showFallback();
 
   async function initialize() {
-    await image.decode();
     if (!gl.getExtension("OES_element_index_uint")) return showFallback();
-    const response = await fetch("/assets/models/brain-surface.bin");
-    if (!response.ok) throw new Error("Brain surface unavailable");
-    const surface = await response.arrayBuffer();
+    async function loadModel(file) {
+      const response = await fetch("/assets/models/" + file);
+      if (!response.ok) throw new Error(file + " unavailable");
+      return response.arrayBuffer();
+    }
+    const [surface] = await Promise.all([loadModel("brain-surface.bin"), image.decode()]);
     // Vertex records contain quantized positions, normals, structure ID and signed local relief.
     const count = new DataView(surface).getUint32(0, true);
     const baseVertices = new Uint8Array(surface, 4, count * 12);
     const baseIndices = new Uint32Array(surface, 4 + baseVertices.byteLength);
-    const detailResponse = await fetch("/assets/models/deep-structures.bin");
-    if (!detailResponse.ok) throw new Error("Anatomy surfaces unavailable");
-    const details = await detailResponse.arrayBuffer(),
-      extra = new DataView(details).getUint32(0, true);
-    const vertices = new Uint8Array((count + extra) * 12);
-    vertices.set(baseVertices);
-    vertices.set(new Uint8Array(details, 4, extra * 12), baseVertices.length);
-    const extraIndices = new Uint32Array(details, 4 + extra * 12);
-    const indices = new Uint32Array(baseIndices.length + extraIndices.length);
-    indices.set(baseIndices);
-    indices.set(
-      extraIndices.map((i) => i + count),
-      baseIndices.length
-    );
     const ranges = [];
-    for (let i = 0; i < indices.length; i += 3) {
-      const id = vertices[indices[i] * 12 + 9];
-      if (!ranges[id]) ranges[id] = { start: i, size: 0 };
-      ranges[id].size += 3;
+    function indexRanges(vertices, indices, start = 0) {
+      for (let i = start; i < indices.length; i += 3) {
+        const id = vertices[indices[i] * 12 + 9];
+        if (!ranges[id]) ranges[id] = { start: i, size: 0 };
+        ranges[id].size += 3;
+      }
     }
+    indexRanges(baseVertices, baseIndices);
     function shader(type, source) {
       const s = gl.createShader(type);
       gl.shaderSource(s, source);
@@ -113,11 +104,13 @@
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return showFallback();
     gl.useProgram(program);
     function buffer(target, data) {
-      gl.bindBuffer(target, gl.createBuffer());
+      const handle = gl.createBuffer();
+      gl.bindBuffer(target, handle);
       gl.bufferData(target, data, gl.STATIC_DRAW);
+      return handle;
     }
-    buffer(gl.ARRAY_BUFFER, vertices);
-    buffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    const geometry = buffer(gl.ARRAY_BUFFER, baseVertices);
+    const triangles = buffer(gl.ELEMENT_ARRAY_BUFFER, baseIndices);
     for (const [name, size, type, normalized, offset] of [
       ["point", 3, gl.SHORT, true, 0],
       ["normal", 3, gl.BYTE, true, 6],
@@ -185,7 +178,19 @@
         gl.disable(gl.BLEND);
       }
     }
-    const fire = await prepareBrainPulses({ gl, program, count, extra, surface, map, draw });
+    const gpu = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, gpu);
+    gl.bufferData(gl.ARRAY_BUFFER, count * 2, gl.DYNAMIC_DRAW);
+    const activity = gl.getAttribLocation(program, "activity");
+    gl.enableVertexAttribArray(activity);
+    gl.vertexAttribPointer(activity, 2, gl.UNSIGNED_BYTE, true, 0, 0);
+    const pulses = prepareBrainPulses({ gl, gpu, count, surface, map, draw }).catch((error) => {
+      console.error(error);
+      return null;
+    });
+    function fire(point) {
+      pulses.then((send) => send?.(point));
+    }
     const tools = map.querySelector(".anatomy-tools"),
       open = tools.querySelector(".anatomy-open"),
       options = tools.querySelector("#anatomy-options");
@@ -217,7 +222,43 @@
       }
       transition = requestAnimationFrame(animate);
     }
-    open.onclick = () => selectStructure(1);
+    let loadingDetails = false;
+    async function explore() {
+      selectStructure(1);
+      if (ranges[3] || loadingDetails) return;
+      loadingDetails = true;
+      const deepButtons = [...options.children].slice(1, 4);
+      deepButtons.forEach((button) => (button.disabled = true));
+      try {
+        const details = await loadModel("deep-structures.bin");
+        const extra = new DataView(details).getUint32(0, true);
+        const vertices = new Uint8Array((count + extra) * 12);
+        vertices.set(baseVertices);
+        vertices.set(new Uint8Array(details, 4, extra * 12), baseVertices.length);
+        const extraIndices = new Uint32Array(details, 4 + extra * 12);
+        const indices = new Uint32Array(baseIndices.length + extraIndices.length);
+        indices.set(baseIndices);
+        indices.set(
+          extraIndices.map((i) => i + count),
+          baseIndices.length
+        );
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, geometry);
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu);
+        gl.bufferData(gl.ARRAY_BUFFER, (count + extra) * 2, gl.DYNAMIC_DRAW);
+        indexRanges(vertices, indices, baseIndices.length);
+        deepButtons.forEach((button) => (button.disabled = false));
+        draw();
+      } catch (error) {
+        console.error(error);
+      } finally {
+        loadingDetails = false;
+      }
+    }
+    open.onclick = explore;
     [...options.children].forEach((button, i) => (button.onclick = () => selectStructure([1, 3, 4, 5, -1][i])));
     const anchors = [...map.querySelectorAll("svg a")].map((link) => {
       const dot = link.querySelector("circle"),
