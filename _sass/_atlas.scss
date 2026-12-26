@@ -518,3 +518,277 @@ body.course-register {
     width: 4rem;
   }
 }
+body.atlas-interior {
+  background: #191510;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  .atlas-mast {
+    width: 100%;
+  }
+  main.folio {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
+    gap: clamp(2rem, 7vw, 8rem);
+    width: min(100%, 76rem);
+    margin: clamp(3rem, 7vw, 7rem) auto;
+    align-items: start;
+  }
+  .folio-title {
+    container-type: inline-size;
+    border-top: 1px solid var(--gold);
+    padding-top: 1.25rem;
+  }
+  .folio-title h1 {
+    font: normal min(17cqw, 5.7rem) / 1 Georgia;
+    letter-spacing: -0.055em;
+    overflow-wrap: break-word;
+  }
+  .folio-title p {
+    color: #c7b79f;
+    margin-top: 1.4rem;
+  }
+  .folio-content {
+    min-width: 0;
+    font-size: 1.09rem;
+    line-height: 1.65;
+  }
+  .folio-content h2 {
+    font: normal clamp(1.7rem, 3vw, 2.6rem) / 1.16 Georgia;
+    border-top: 1px solid #6a523a;
+    padding-top: 1.1rem;
+    margin: 2.3rem 0 0.85rem;
+  }
+  .folio-content h2:first-child {
+    margin-top: 0;
+  }
+  .folio-content h3 {
+    font: normal 1.45rem/1.35 Georgia;
+    margin: 1rem 0;
+  }
+  .folio a {
+    color: #e8c99f;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .folio-content p {
+    margin: 0 0 1rem;
+  }
+  .project-index {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .project-index li a {
+    display: block;
+    text-decoration: none;
+    padding-bottom: 1rem;
+  }
+  .project-index li a:hover h2 {
+    text-decoration: underline;
+  }
+  .project-index p {
+    color: #cdbfa9;
+  }
+  footer.sticky-bottom {
+    position: static;
+    background: transparent;
+    color: #bfad95;
+    border-top: 1px solid #6a523a;
+    margin-top: auto !important;
+    padding: 1rem 0;
+  }
+  @media (max-width: 720px) {
+    main.folio {
+      grid-template-columns: 1fr;
+      gap: 1.6rem;
+      margin: 2.5rem auto;
+    }
+    .atlas-mast nav {
+      flex-wrap: wrap;
+    }
+  }
+}
+body.atlas-interior main.folio:has(.worktable) {
+  display: block;
+  max-width: 76rem;
+}
+.worktable {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 3rem);
+  margin-top: 2.5rem;
+  section {
+    min-width: 0;
+  }
+  section h2:first-child {
+    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    min-height: 3.6em;
+  }
+  h2 a {
+    text-decoration: none !important;
+  }
+  .specimen {
+    box-sizing: border-box;
+    min-height: 16rem;
+    margin: 0 0 1rem;
+    border: 1px solid #9b784f;
+    padding: 1.1rem;
+    box-shadow: 0 10px 22px #0004;
+  }
+  small,
+  .pair-labels,
+  u {
+    font: 0.8rem/1.5 Georgia;
+    letter-spacing: 0.04em;
+  }
+  .manuscript,
+  .dictionary {
+    background: linear-gradient(112deg, #decaa3, #c7a775);
+    color: #392918;
+  }
+  .word-line {
+    display: flex;
+    justify-content: center;
+    gap: 0.3em;
+    margin: 2.2rem 0 1rem;
+  }
+  .word-line button {
+    font: 1.7rem Georgia;
+    color: #493321;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    cursor: pointer;
+  }
+  .word-line button[aria-pressed="true"] {
+    border-color: #854b27;
+    color: #673b20;
+  }
+  .translation,
+  .greek-slip {
+    display: grid;
+    text-align: center;
+  }
+  .translation span,
+  .greek-slip span {
+    font-size: 1.6rem;
+  }
+  .dictionary summary {
+    list-style: none;
+    cursor: pointer;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .dictionary summary span {
+    text-align: center;
+    font-size: 2.3rem;
+  }
+  .dictionary u {
+    text-align: center;
+    text-decoration: underline;
+  }
+  .dictionary[open] .greek-slip {
+    border-top: 1px solid #917654;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+  }
+  .metamer {
+    background: #27211a;
+  }
+  .pair {
+    position: relative;
+    width: min(100%, 13rem);
+    aspect-ratio: 1;
+    margin: auto;
+    background: url("/assets/img/metamer-pair.jpg") right center/200% 100%;
+  }
+  .pair:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit;
+    background-position: left;
+    clip-path: inset(0 calc(100% - var(--split, 50%)) 0 0);
+  }
+  .pair:after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: var(--split, 50%);
+    border-left: 2px solid #ffdc9a;
+  }
+  .metamer input {
+    width: 100%;
+    accent-color: #d5ad77;
+  }
+  .pair-labels {
+    display: flex;
+    justify-content: space-between;
+  }
+  details:not(.dictionary) {
+    margin-bottom: 0.7rem;
+  }
+  summary {
+    cursor: pointer;
+  }
+  @media (max-width: 850px) {
+    grid-template-columns: 1fr;
+    section h2:first-child {
+      min-height: 0;
+    }
+    .specimen {
+      max-width: 30rem;
+    }
+  }
+}
+.worktable {
+  .word-line {
+    flex-wrap: wrap;
+    row-gap: 0.1rem;
+    margin: 1.1rem 0;
+  }
+  .word-line button {
+    white-space: nowrap;
+  }
+  .specimen [lang="grc"] {
+    font:
+      normal 1.75rem/1.6 "Palatino Linotype",
+      "Times New Roman",
+      serif;
+    letter-spacing: normal;
+    text-transform: none;
+    unicode-bidi: isolate;
+    color: #402a18;
+  }
+  .manuscript,
+  .dictionary {
+    display: flex;
+    flex-direction: column;
+  }
+  .slip-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.8rem;
+  }
+  .slip-nav button {
+    border: 1px solid #896d48;
+    background: transparent;
+    color: #392918;
+    cursor: pointer;
+    min-width: 2.6rem;
+    min-height: 2.4rem;
+  }
+  .slip-nav button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .dictionary details[open] .greek-slip {
+    border-top: 1px solid #917654;
+    padding-top: 0.5rem;
+  }
+}

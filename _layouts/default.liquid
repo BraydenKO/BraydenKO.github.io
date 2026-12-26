@@ -15,15 +15,11 @@
     {% include head.liquid %}
   </head>
 
-  <!-- Body -->
-  <body class="{% if site.navbar_fixed %}fixed-top-nav{% endif %} sticky-bottom-footer">
-    <!-- Header -->
-    {% include header.liquid %}
-
-    <!-- Content -->
-    <div class="container mt-5" role="main">
+  <body class="atlas-home atlas-interior">
+    {% include atlas-mast.liquid %}
+    <main class="folio">
       {{ content }}
-    </div>
+    </main>
 
     <!-- Footer -->
     {% include footer.liquid %}

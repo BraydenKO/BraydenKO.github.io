@@ -1,0 +1,121 @@
+{
+  "verse": [
+    {
+      "he": "בראשית",
+      "gr": "ἐν ἀρχῇ",
+      "en": "In the beginning"
+    },
+    {
+      "he": "ברא",
+      "gr": "ἐποίησεν",
+      "en": "created"
+    },
+    {
+      "he": "אלהים",
+      "gr": "ὁ θεὸς",
+      "en": "God"
+    },
+    {
+      "he": "את השמים",
+      "gr": "τὸν οὐρανὸν",
+      "en": "the heavens"
+    },
+    {
+      "he": "ואת הארץ",
+      "gr": "καὶ τὴν γῆν",
+      "en": "and the earth"
+    }
+  ],
+  "lexicon": [
+    {
+      "source": "Klein 16",
+      "he": "אֶבְגִינוֹס",
+      "gr": "εὐγενής",
+      "en": "well-born, of noble descent"
+    },
+    {
+      "source": "Jastrow 13232",
+      "he": "כּוֹרַבְלִין",
+      "gr": "χοραύλης",
+      "en": "flute players accompanying a dancing chorus"
+    },
+    {
+      "source": "Jastrow 26024",
+      "he": "קוּבְיָא",
+      "gr": "κυβεία",
+      "en": "dice-playing"
+    },
+    {
+      "source": "Klein 25589",
+      "he": "קַלְמָרִין",
+      "gr": "καλαμάριον",
+      "en": "inkstand"
+    },
+    {
+      "source": "Jastrow 26965",
+      "he": "קֵירוֹמָא",
+      "gr": "κήρωμα",
+      "en": "wrestling ground"
+    },
+    {
+      "source": "Klein 16007",
+      "he": "מִנְתָּה",
+      "gr": "μίνθη",
+      "en": "mint (the herb)"
+    },
+    {
+      "source": "Jastrow 3422",
+      "he": "אַתְלִיטֵיס",
+      "gr": "ἀθλήτης",
+      "en": "athlete or prizefighter"
+    },
+    {
+      "source": "Klein 30257",
+      "he": "תֵּיאַטְרוֹן",
+      "gr": "θέατρον",
+      "en": "theater"
+    },
+    {
+      "source": "Jastrow 23966",
+      "he": "פָּנָס",
+      "gr": "φανός",
+      "en": "torch or lantern"
+    },
+    {
+      "source": "Klein 20545",
+      "he": "סְפוֹג",
+      "gr": "σφόγγος",
+      "en": "sponge"
+    },
+    {
+      "source": "Jastrow 2402",
+      "he": "אַסְטְרוֹלוֹגוֹס",
+      "gr": "ἀστρολόγος",
+      "en": "astronomer or astrologer"
+    },
+    {
+      "source": "Jastrow 538",
+      "he": "אוֹגְדוֹיִיקוֹנְטָא",
+      "gr": "ὀγδοήκοντα",
+      "en": "eighty"
+    },
+    {
+      "source": "Klein 440",
+      "he": "אֲוִיר",
+      "gr": "ἀήρ",
+      "en": "air"
+    },
+    {
+      "source": "Jastrow 11591",
+      "he": "טִיסָנִי",
+      "gr": "πτισάνη",
+      "en": "pearl barley"
+    },
+    {
+      "source": "Jastrow 14755",
+      "he": "לִיסְטֵיס",
+      "gr": "λῄστης",
+      "en": "robber or pirate"
+    }
+  ]
+}
