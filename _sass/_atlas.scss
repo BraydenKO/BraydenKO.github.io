@@ -312,7 +312,8 @@ body.atlas-home {
   top: 12%;
   width: 90%;
   height: 76%;
-  touch-action: none;
+  pointer-events: auto;
+  touch-action: pinch-zoom;
 }
 .has-volume img,
 .has-volume .fiber-glow {
