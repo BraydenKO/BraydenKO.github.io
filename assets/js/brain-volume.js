@@ -276,6 +276,7 @@
         if (!event.isPrimary || event.button !== 0 || event.target.closest("a, .anatomy-tools, .atlas-intro, .atlas-bio")) return;
         const uv = hit(event);
         if (!uv && !(selection >= 0 && event.target === canvas)) return;
+        event.preventDefault();
         event.stopPropagation();
         canvas.setPointerCapture(event.pointerId);
         drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, uv, moved: false };

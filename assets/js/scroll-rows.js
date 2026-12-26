@@ -104,6 +104,8 @@
     });
     row.addEventListener("pointerup", (event) => {
       if (drag?.id !== event.pointerId) return;
+      // Only a gesture that began on this row may toggle it.
+      if (!suppressClick) paused = !paused;
       velocity = motion.matches ? 0 : velocity * Math.exp(-Math.max(0, event.timeStamp - drag.time) / 45);
     });
     row.addEventListener("pointercancel", () => {
@@ -116,8 +118,9 @@
       sync();
     });
     row.addEventListener("click", (event) => {
-      if (!suppressClick || event.detail === 0) paused = !paused;
-      suppressClick = false;
+      // Keyboard and assistive activation do not have a pointer sequence.
+      if (event.detail !== 0) return;
+      paused = !paused;
       sync();
     });
     row.addEventListener("keydown", (event) => {
