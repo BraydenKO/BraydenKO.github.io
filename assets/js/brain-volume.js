@@ -4,11 +4,15 @@
   const glow = map.querySelector(".fiber-glow");
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
-  if (!gl) return;
+  const showFallback = () => {
+    image.style.visibility = "visible";
+    glow.style.visibility = "visible";
+  };
+  if (!gl) return showFallback();
 
   async function initialize() {
     await image.decode();
-    if (!gl.getExtension("OES_element_index_uint")) return;
+    if (!gl.getExtension("OES_element_index_uint")) return showFallback();
     const response = await fetch("/assets/models/brain-surface.bin");
     if (!response.ok) throw new Error("Brain surface unavailable");
     const surface = await response.arrayBuffer();
@@ -29,7 +33,7 @@
       shader(
         gl.VERTEX_SHADER,
         `
-      attribute vec3 point,normal; attribute float region, relief;
+      attribute vec2 activity; varying vec2 pulseLevel; attribute vec3 point,normal; attribute float region, relief;
       uniform vec4 rotation;
       varying vec3 model,lightingNormal,plateNormal;
       varying float structure, fold;
@@ -40,7 +44,7 @@
       void main(){
         vec3 p=rotate(point);
         gl_Position=vec4(2.*p.x,2.*p.y*360./228.,-p.z,1.);
-        model=point; plateNormal=normal; lightingNormal=rotate(normal); structure=region; fold=relief;
+        pulseLevel=activity; model=point; plateNormal=normal; lightingNormal=rotate(normal); structure=region; fold=relief;
       }`
       )
     );
@@ -50,8 +54,8 @@
         gl.FRAGMENT_SHADER,
         `
       precision highp float;
-      uniform sampler2D plate, wash, signal;
-      uniform int mode;
+      uniform sampler2D plate, wash;
+      uniform int mode; varying vec2 pulseLevel;
       varying vec3 model,lightingNormal,plateNormal;
       varying float structure, fold;
       float threads(vec2 uv){
@@ -79,14 +83,14 @@
         float tone=diffuse*(.65+.35*crest);
         vec3 color=mix(vec3(.12,.077,.048),vec3(.54,.38,.225),tone*tone);
         color+=vec3(1.,.82,.57)*fiber*(.48+.64*tone);
-        vec4 pulse=weights.x*texture2D(signal,endUV)+weights.y*texture2D(signal,topUV)+weights.z*texture2D(signal,uv);
-        vec2 pickUV=weights.y>max(weights.x,weights.z)?topUV:(weights.x>weights.z?endUV:uv);
-        gl_FragColor=mode==1 ? vec4(pickUV,0.,1.) : vec4(1.-(1.-color)*(1.-pulse.rgb*pulse.a),1.);
+        color=mix(color,vec3(1.,.78,.37),pulseLevel.x*clamp(.85+fiber,0.,1.));
+        color=mix(color,pulseLevel.y>.85?vec3(.35,.88,1.):vec3(1.,.69,.29),pulseLevel.y);
+        gl_FragColor=mode==1 ? vec4(model+.5,1.) : vec4(color,1.);
       }`
       )
     );
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return showFallback();
     gl.useProgram(program);
     function buffer(target, data) {
       gl.bindBuffer(target, gl.createBuffer());
@@ -121,7 +125,7 @@
     ink.drawImage(image, 0, 0, wash.width, wash.height);
     texture(0, "plate", image);
     texture(2, "wash", wash);
-    texture(1, "signal", glow);
+
     gl.enable(gl.DEPTH_TEST);
     const rotation = gl.getUniformLocation(program, "rotation"),
       picking = gl.getUniformLocation(program, "mode");
@@ -134,6 +138,7 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
     }
+    const fire = await prepareBrainPulses({ gl, program, count, surface, map, draw });
     const anchors = [...map.querySelectorAll("svg a")].map((link) => {
       const dot = link.querySelector("circle"),
         line = link.querySelector("path");
@@ -164,7 +169,7 @@
       const pixel = new Uint8Array(4);
       gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
       draw();
-      if (pixel[3]) return [pixel[0] / 255, pixel[1] / 255];
+      if (pixel[3]) return Array.from(pixel.slice(0, 3), (v) => v / 255 - 0.5);
     }
     canvas.className = "brain-volume";
     glow.after(canvas);
@@ -172,6 +177,11 @@
     const control = map.querySelector(".pulse-target");
     control.setAttribute("aria-label", "Rotate brain with arrow keys, or send an action potential with Enter");
     control.addEventListener("keydown", (event) => {
+      if (["Enter", " "].includes(event.key)) {
+        event.preventDefault();
+        fire([0, 0.1, 0.24]);
+        return;
+      }
       const steps = { ArrowLeft: [-0.14, 0], ArrowRight: [0.14, 0], ArrowUp: [0, -0.14], ArrowDown: [0, 0.14], Home: [-yaw, -pitch] };
       if (!steps[event.key]) return;
       event.preventDefault();
@@ -204,13 +214,9 @@
       rotate();
     });
     canvas.addEventListener("pointerup", (event) => {
-      if (drag?.id === event.pointerId && !drag.moved) map.dispatchEvent(new CustomEvent("brain-impulse", { detail: drag.uv }));
+      if (drag?.id === event.pointerId && !drag.moved) fire(drag.uv);
     });
     canvas.addEventListener("lostpointercapture", () => (drag = null));
-    glow.addEventListener("brain-frame", () => {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, glow);
-      draw();
-    });
     new ResizeObserver(() => {
       const scale = Math.min(devicePixelRatio, 2);
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
@@ -219,5 +225,8 @@
       draw();
     }).observe(canvas);
   }
-  initialize().catch(console.error);
+  initialize().catch((error) => {
+    showFallback();
+    console.error(error);
+  });
 })();
