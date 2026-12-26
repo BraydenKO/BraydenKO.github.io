@@ -18,8 +18,28 @@
     const surface = await response.arrayBuffer();
     // Vertex records contain quantized positions, normals, structure ID and signed local relief.
     const count = new DataView(surface).getUint32(0, true);
-    const vertices = new Uint8Array(surface, 4, count * 12);
-    const indices = new Uint32Array(surface, 4 + vertices.byteLength);
+    const baseVertices = new Uint8Array(surface, 4, count * 12);
+    const baseIndices = new Uint32Array(surface, 4 + baseVertices.byteLength);
+    const detailResponse = await fetch("/assets/models/deep-structures.bin");
+    if (!detailResponse.ok) throw new Error("Anatomy surfaces unavailable");
+    const details = await detailResponse.arrayBuffer(),
+      extra = new DataView(details).getUint32(0, true);
+    const vertices = new Uint8Array((count + extra) * 12);
+    vertices.set(baseVertices);
+    vertices.set(new Uint8Array(details, 4, extra * 12), baseVertices.length);
+    const extraIndices = new Uint32Array(details, 4 + extra * 12);
+    const indices = new Uint32Array(baseIndices.length + extraIndices.length);
+    indices.set(baseIndices);
+    indices.set(
+      extraIndices.map((i) => i + count),
+      baseIndices.length
+    );
+    const ranges = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const id = vertices[indices[i] * 12 + 9];
+      if (!ranges[id]) ranges[id] = { start: i, size: 0 };
+      ranges[id].size += 3;
+    }
     function shader(type, source) {
       const s = gl.createShader(type);
       gl.shaderSource(s, source);
@@ -34,7 +54,7 @@
         gl.VERTEX_SHADER,
         `
       attribute vec2 activity; varying vec2 pulseLevel; attribute vec3 point,normal; attribute float region, relief;
-      uniform vec4 rotation;
+      uniform vec4 rotation, camera;
       varying vec3 model,lightingNormal,plateNormal;
       varying float structure, fold;
       vec3 rotate(vec3 p){
@@ -42,7 +62,7 @@
         return vec3(h.x,rotation.z*p.y-rotation.w*h.y,rotation.w*p.y+rotation.z*h.y);
       }
       void main(){
-        vec3 p=rotate(point);
+        vec3 p=rotate(point-camera.xyz)*camera.w;
         gl_Position=vec4(2.*p.x,2.*p.y*360./228.,-p.z,1.);
         pulseLevel=activity; model=point; plateNormal=normal; lightingNormal=rotate(normal); structure=region; fold=relief;
       }`
@@ -55,7 +75,7 @@
         `
       precision highp float;
       uniform sampler2D plate, wash;
-      uniform int mode; varying vec2 pulseLevel;
+      uniform int mode; uniform float opacity; varying vec2 pulseLevel;
       varying vec3 model,lightingNormal,plateNormal;
       varying float structure, fold;
       float threads(vec2 uv){
@@ -85,7 +105,7 @@
         color+=vec3(1.,.82,.57)*fiber*(.48+.64*tone);
         color=mix(color,vec3(1.,.78,.37),pulseLevel.x*clamp(.85+fiber,0.,1.));
         color=mix(color,pulseLevel.y>.85?vec3(.35,.88,1.):vec3(1.,.69,.29),pulseLevel.y);
-        gl_FragColor=mode==1 ? vec4(model+.5,1.) : vec4(color,1.);
+        gl_FragColor=mode==1 ? vec4(model+.5,1.) : vec4(color,opacity);
       }`
       )
     );
@@ -132,13 +152,73 @@
 
     let yaw = 0,
       pitch = 0;
+    let selection = -1,
+      transition = 0;
+    const centers = [
+      [0, 0, 0, 1],
+      [0.18, -0.16, 0, 1.65],
+      [0, 0, 0, 1],
+      [0.037, -0.071, 0, 2.35],
+      [-0.053, -0.096, 0, 2.65],
+      [-0.052, 0.047, 0, 2.35],
+    ];
+    let camera = [0, 0, 0, 1],
+      alpha = [1, 1, 1, 0, 0, 0];
+    const cameraUniform = gl.getUniformLocation(program, "camera"),
+      opacity = gl.getUniformLocation(program, "opacity");
     function draw(pick = false) {
       gl.uniform4f(rotation, Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
       gl.uniform1i(picking, Number(pick));
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_INT, 0);
+      gl.uniform4fv(cameraUniform, camera);
+      function render(id) {
+        if (alpha[id] <= 0 || (pick && selection >= 0 && id !== selection)) return;
+        gl.uniform1f(opacity, alpha[id]);
+        gl.drawElements(gl.TRIANGLES, ranges[id].size, gl.UNSIGNED_INT, ranges[id].start * 4);
+      }
+      gl.disable(gl.BLEND);
+      for (let i = 0; i < alpha.length; i++) if (alpha[i] >= 1 || pick) render(i);
+      if (!pick) {
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        for (let i = alpha.length - 1; i >= 0; i--) if (alpha[i] < 1) render(i);
+        gl.disable(gl.BLEND);
+      }
     }
-    const fire = await prepareBrainPulses({ gl, program, count, surface, map, draw });
+    const fire = await prepareBrainPulses({ gl, program, count, extra, surface, map, draw });
+    const tools = map.querySelector(".anatomy-tools"),
+      open = tools.querySelector(".anatomy-open"),
+      options = tools.querySelector("#anatomy-options");
+    tools.hidden = false;
+    function selectStructure(id) {
+      cancelAnimationFrame(transition);
+      selection = id;
+      const exploring = id >= 0;
+      map.classList.toggle("anatomy-active", exploring);
+      options.hidden = !exploring;
+      open.hidden = exploring;
+      open.setAttribute("aria-expanded", String(exploring));
+      const ids = [1, 3, 4, 5, -1];
+      [...options.children].forEach((b, i) => b.setAttribute("aria-pressed", String(ids[i] === id)));
+      (exploring ? options.children[ids.indexOf(id)] : open).focus({ preventScroll: true });
+      const from = camera.slice(),
+        before = alpha.slice(),
+        to = centers[Math.max(0, id)];
+      const goal = alpha.map((_, i) => (exploring ? (i === id ? 1 : i === 0 ? 0.038 : 0) : Number(i < 3)));
+      const start = performance.now(),
+        reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function animate(now) {
+        const t = reduced ? 1 : Math.min(1, (now - start) / 550),
+          ease = t * t * (3 - 2 * t);
+        camera = from.map((v, i) => v + (to[i] - v) * ease);
+        alpha = before.map((v, i) => (t === 1 ? goal[i] : v + (goal[i] - v) * ease));
+        draw();
+        if (t < 1) transition = requestAnimationFrame(animate);
+      }
+      transition = requestAnimationFrame(animate);
+    }
+    open.onclick = () => selectStructure(1);
+    [...options.children].forEach((button, i) => (button.onclick = () => selectStructure([1, 3, 4, 5, -1][i])));
     const anchors = [...map.querySelectorAll("svg a")].map((link) => {
       const dot = link.querySelector("circle"),
         line = link.querySelector("path");
@@ -193,9 +273,9 @@
     document.addEventListener(
       "pointerdown",
       (event) => {
-        if (!event.isPrimary || event.button !== 0 || event.target.closest("a, .atlas-intro, .atlas-bio")) return;
+        if (!event.isPrimary || event.button !== 0 || event.target.closest("a, .anatomy-tools, .atlas-intro, .atlas-bio")) return;
         const uv = hit(event);
-        if (!uv) return;
+        if (!uv && !(selection >= 0 && event.target === canvas)) return;
         event.stopPropagation();
         canvas.setPointerCapture(event.pointerId);
         drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw, pitch, uv, moved: false };
@@ -214,7 +294,7 @@
       rotate();
     });
     canvas.addEventListener("pointerup", (event) => {
-      if (drag?.id === event.pointerId && !drag.moved) fire(drag.uv);
+      if (selection < 0 && drag?.id === event.pointerId && !drag.moved) fire(drag.uv);
     });
     canvas.addEventListener("lostpointercapture", () => (drag = null));
     new ResizeObserver(() => {

@@ -1,0 +1,13 @@
+{% assign labels = 'About,Courses,Teaching,Experience,Research,Contact' | split: ',' %}
+{% assign urls = '/#about,/courses/,/teaching/,/experience/,/research/,mailto:BraydenK@andrew.cmu.edu' | split: ',' %}
+{% for label in labels %}
+  <a
+    class="{{ include.link_class }}"
+    href="{{ urls[forloop.index0] }}"
+    {% if page.url == urls[forloop.index0] %}
+      aria-current="page"
+    {% endif %}
+  >
+    {{- label -}}
+  </a>
+{% endfor %}
