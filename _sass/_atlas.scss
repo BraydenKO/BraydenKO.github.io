@@ -347,6 +347,41 @@ body.atlas-home {
   outline: 1px solid var(--gold);
   outline-offset: 2px;
 }
+.atlas-home .rotation-cue {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 0.55em;
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 0.36em 0.8em;
+  background: #241c15;
+  border: 1px solid #91734e;
+  border-radius: 0.25rem;
+  color: #f4e6cf;
+  font:
+    normal clamp(0.88rem, 1.15vw, 1.05rem) / 1.35 Georgia,
+    serif;
+  i {
+    color: #ebc587;
+    font-size: 1.2em;
+  }
+}
+.has-volume:not(.anatomy-active) .rotation-cue {
+  display: flex;
+}
+.anatomy-tools:not([hidden]) {
+  text-align: center;
+}
+.atlas-map .brain-volume {
+  cursor: grab;
+}
+.atlas-map .brain-volume:active {
+  cursor: grabbing;
+}
 .anatomy-tools {
   position: absolute;
   bottom: 0;
@@ -791,5 +826,13 @@ body.atlas-interior main.folio:has(.worktable) {
   .dictionary details[open] .greek-slip {
     border-top: 1px solid #917654;
     padding-top: 0.5rem;
+  }
+}
+@media (max-width: 720px) {
+  .atlas-home .atlas-map:has(.rotation-cue) {
+    margin-top: 2rem;
+  }
+  .atlas-home .rotation-cue {
+    top: -1.35rem;
   }
 }
